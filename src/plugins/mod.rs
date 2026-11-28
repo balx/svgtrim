@@ -7,9 +7,13 @@ mod basic;
 mod cleanup_enable_background;
 mod cleanup_ids;
 mod cleanup_numeric_values;
+mod collapse_groups;
 mod convert_colors;
 mod inline_styles;
 mod minify_styles;
+mod move_attrs;
+mod remove_unknowns_and_defaults;
+mod remove_useless_stroke_and_fill;
 
 pub type PluginFn = fn(&mut Doc, &Params);
 
@@ -87,6 +91,7 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "removeDoctype" => basic::remove_doctype,
         "removeXMLProcInst" => basic::remove_xml_proc_inst,
         "removeComments" => basic::remove_comments,
+        "removeDeprecatedAttrs" => basic::remove_deprecated_attrs,
         "removeMetadata" => basic::remove_metadata,
         "removeEditorsNSData" => basic::remove_editors_ns_data,
         "cleanupAttrs" => basic::cleanup_attrs,
@@ -94,13 +99,22 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "inlineStyles" => inline_styles::inline_styles,
         "minifyStyles" => minify_styles::minify_styles,
         "cleanupIds" => cleanup_ids::cleanup_ids,
+        "removeUselessDefs" => basic::remove_useless_defs,
         "cleanupNumericValues" => cleanup_numeric_values::cleanup_numeric_values,
         "convertColors" => convert_colors::convert_colors,
+        "removeUnknownsAndDefaults" => remove_unknowns_and_defaults::remove_unknowns_and_defaults,
         "removeNonInheritableGroupAttrs" => basic::remove_non_inheritable_group_attrs,
+        "removeUselessStrokeAndFill" => {
+            remove_useless_stroke_and_fill::remove_useless_stroke_and_fill
+        }
         "cleanupEnableBackground" => cleanup_enable_background::cleanup_enable_background,
         "removeEmptyText" => basic::remove_empty_text,
         "convertEllipseToCircle" => basic::convert_ellipse_to_circle,
+        "moveElemsAttrsToGroup" => move_attrs::move_elems_attrs_to_group,
+        "moveGroupAttrsToElems" => move_attrs::move_group_attrs_to_elems,
+        "collapseGroups" => collapse_groups::collapse_groups,
         "removeEmptyAttrs" => basic::remove_empty_attrs,
+        "removeEmptyContainers" => basic::remove_empty_containers,
         "removeUnusedNS" => basic::remove_unused_ns,
         "sortAttrs" => basic::sort_attrs,
         "sortDefsChildren" => basic::sort_defs_children,

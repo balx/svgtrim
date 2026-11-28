@@ -2,11 +2,13 @@
 
 use super::Params;
 use crate::collections::{
-    EDITOR_NAMESPACES, INHERITABLE_ATTRS, PRESENTATION_NON_INHERITABLE_GROUP_ATTRS,
+    ATTRS_GROUPS_DEPRECATED, EDITOR_NAMESPACES, INHERITABLE_ATTRS,
+    PRESENTATION_NON_INHERITABLE_GROUP_ATTRS,
 };
 use crate::js;
 use crate::json::Json;
-use crate::tools::attrs_group;
+use crate::style::{self, collect_stylesheet, compute_style};
+use crate::tools::{attrs_group, find_references};
 use crate::xast::{Doc, Kind, NodeId, Visitor, visit};
 
 /// Helper: a visitor from an element-enter closure.
@@ -76,6 +78,60 @@ pub fn remove_comments(doc: &mut Doc, params: &Params) {
             }
             doc.detach(n, p);
         }
+        false
+    });
+}
+
+pub fn remove_deprecated_attrs(doc: &mut Doc, params: &Params) {
+    let stylesheet = collect_stylesheet(doc);
+    let mut in_stylesheet: Vec<String> = Vec::new();
+    for rule in &stylesheet.rules {
+        // css-what throws on selectors it can't parse, which aborts svgo
+        if let Err(e) = crate::css::select::parse(&rule.selector) {
+            doc.error = Some(e);
+            return;
+        }
+        for name in style::selector_attribute_names(&rule.selector) {
+            if !in_stylesheet.contains(&name) {
+                in_stylesheet.push(name);
+            }
+        }
+    }
+    let remove_unsafe = params.bool("removeUnsafe", false);
+    let has = |n: &str| in_stylesheet.iter().any(|a| a == n);
+    visit_elements(doc, |doc, node, _| {
+        let Some(cfg) = crate::style::elem_config(doc.name(node)) else {
+            return false;
+        };
+        if cfg.attrs_groups.contains(&"core")
+            && doc.attr(node, "xml:lang").is_some_and(|v| !v.is_empty())
+            && !has("xml:lang")
+            && doc.attr(node, "lang").is_some_and(|v| !v.is_empty())
+        {
+            doc.remove_attr(node, "xml:lang");
+        }
+        let mut process = |safe: &[&str], unsafe_: &[&str]| {
+            for name in safe {
+                if !has(name) {
+                    doc.remove_attr(node, name);
+                }
+            }
+            if remove_unsafe {
+                for name in unsafe_ {
+                    if !has(name) {
+                        doc.remove_attr(node, name);
+                    }
+                }
+            }
+        };
+        for group in cfg.attrs_groups {
+            if let Some((_, safe, unsafe_)) =
+                ATTRS_GROUPS_DEPRECATED.iter().find(|(n, _, _)| n == group)
+            {
+                process(safe, unsafe_);
+            }
+        }
+        process(cfg.deprecated_safe, cfg.deprecated_unsafe);
         false
     });
 }
@@ -271,6 +327,35 @@ pub fn merge_styles(doc: &mut Doc, _: &Params) {
     });
 }
 
+pub fn remove_useless_defs(doc: &mut Doc, _: &Params) {
+    visit_elements(doc, |doc, node, parent| {
+        let name = doc.name(node);
+        if name == "defs"
+            || (style::elems_group("nonRendering").contains(&name) && !doc.has_attr(node, "id"))
+        {
+            let mut useful = Vec::new();
+            collect_useful(doc, node, &mut useful);
+            if useful.is_empty() {
+                doc.detach(node, parent);
+            }
+            doc.replace_children(node, useful);
+        }
+        false
+    });
+}
+
+fn collect_useful(doc: &Doc, node: NodeId, out: &mut Vec<NodeId>) {
+    for &c in doc.children(node) {
+        if doc.is_element(c) {
+            if doc.has_attr(c, "id") || doc.is(c, "style") {
+                out.push(c);
+            } else {
+                collect_useful(doc, c, out);
+            }
+        }
+    }
+}
+
 pub fn remove_non_inheritable_group_attrs(doc: &mut Doc, _: &Params) {
     let presentation = attrs_group("presentation");
     visit_elements(doc, |doc, node, _| {
@@ -340,6 +425,90 @@ pub fn remove_empty_attrs(doc: &mut Doc, _: &Params) {
             .retain(|(n, v)| !(v.is_empty() && !cond.contains(&n.as_str())));
         false
     });
+}
+
+pub fn remove_empty_containers(doc: &mut Doc, _: &Params) {
+    let stylesheet = collect_stylesheet(doc);
+    struct V {
+        ss: style::Stylesheet,
+        removed: Vec<String>,
+        uses: Vec<(String, NodeId, NodeId)>,
+    }
+    impl Visitor for V {
+        fn enter(&mut self, doc: &mut Doc, node: NodeId, parent: NodeId) -> bool {
+            if doc.is(node, "use") {
+                let found: Result<Vec<Vec<String>>, String> = doc
+                    .attrs(node)
+                    .iter()
+                    .map(|(n, v)| find_references(n, v))
+                    .collect();
+                let ids = match found {
+                    Ok(v) => v.concat(),
+                    Err(e) => {
+                        doc.error = Some(e);
+                        return true;
+                    }
+                };
+                for id in ids {
+                    self.uses.push((id, node, parent));
+                }
+            }
+            false
+        }
+        fn exit(&mut self, doc: &mut Doc, node: NodeId, parent: NodeId) {
+            if !doc.is_element(node) {
+                return;
+            }
+            let name = doc.name(node);
+            if name == "svg"
+                || !style::elems_group("container").contains(&name)
+                || doc.child_count(node) != 0
+            {
+                return;
+            }
+            if name == "pattern" && !doc.attrs(node).is_empty() {
+                return;
+            }
+            if name == "mask" && doc.has_attr(node, "id") {
+                return;
+            }
+            if doc.is(parent, "switch") {
+                return;
+            }
+            if name == "g"
+                && (doc.has_attr(node, "filter")
+                    || compute_style(doc, &self.ss, node).get("filter").is_some())
+            {
+                return;
+            }
+            doc.detach(node, parent);
+            if let Some(id) = doc.attr(node, "id").filter(|v| !v.is_empty()) {
+                self.removed.push(id.to_string());
+            }
+        }
+        fn root_exit(&mut self, doc: &mut Doc) {
+            let mut seen: Vec<&String> = Vec::new();
+            for id in &self.removed {
+                if seen.contains(&id) {
+                    continue;
+                }
+                seen.push(id);
+                for (uid, node, parent) in &self.uses {
+                    if uid == id {
+                        doc.detach(*node, *parent);
+                    }
+                }
+            }
+        }
+    }
+    visit(
+        doc,
+        &mut V {
+            ss: stylesheet,
+            removed: vec![],
+            uses: vec![],
+        },
+    );
 }
 
 pub fn remove_unused_ns(doc: &mut Doc, _: &Params) {
