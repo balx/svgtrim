@@ -1,6 +1,6 @@
 [package]
 name = "svgtrim"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "A Rust port of svgo: same output, much faster"
 license = "MIT"
