@@ -122,6 +122,7 @@ fn process(input: Option<&Path>, data: &str, output: &str, config: &Config) {
             let file = input.map(|p| p.to_string_lossy().into_owned());
             match &e {
                 svgtrim::Error::Parse(pe) => eprintln!("{}", pe.render(data, file.as_deref())),
+                other => eprintln!("{}", other),
             }
             exit(1);
         }

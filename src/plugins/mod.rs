@@ -1,0 +1,143 @@
+//! svgo's builtin plugins (the preset-default set).
+
+use crate::json::Json;
+use crate::xast::Doc;
+
+mod basic;
+
+pub type PluginFn = fn(&mut Doc, &Params);
+
+/// Plugin parameters (a JSON object) with svgo's defaulting semantics.
+pub struct Params<'a> {
+    pub json: &'a Json,
+    pub multipass_count: usize,
+}
+
+impl Params<'_> {
+    pub fn get(&self, key: &str) -> Option<&Json> {
+        self.json.get(key)
+    }
+    pub fn bool(&self, key: &str, default: bool) -> bool {
+        match self.json.get(key) {
+            None => default,
+            Some(v) => v.truthy(),
+        }
+    }
+    pub fn num(&self, key: &str) -> Option<f64> {
+        self.json.get(key).and_then(Json::as_f64)
+    }
+    pub fn str_list(&self, key: &str) -> Vec<String> {
+        match self.json.get(key) {
+            Some(Json::Arr(a)) => a
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect(),
+            Some(Json::Str(s)) => vec![s.clone()],
+            _ => vec![],
+        }
+    }
+}
+
+/// preset-default, in svgo's order.
+pub const PRESET_DEFAULT: &[&str] = &[
+    "removeDoctype",
+    "removeXMLProcInst",
+    "removeComments",
+    "removeDeprecatedAttrs",
+    "removeMetadata",
+    "removeEditorsNSData",
+    "cleanupAttrs",
+    "mergeStyles",
+    "inlineStyles",
+    "minifyStyles",
+    "cleanupIds",
+    "removeUselessDefs",
+    "cleanupNumericValues",
+    "convertColors",
+    "removeUnknownsAndDefaults",
+    "removeNonInheritableGroupAttrs",
+    "removeUselessStrokeAndFill",
+    "cleanupEnableBackground",
+    "removeHiddenElems",
+    "removeEmptyText",
+    "convertShapeToPath",
+    "convertEllipseToCircle",
+    "moveElemsAttrsToGroup",
+    "moveGroupAttrsToElems",
+    "collapseGroups",
+    "convertPathData",
+    "convertTransform",
+    "removeEmptyAttrs",
+    "removeEmptyContainers",
+    "mergePaths",
+    "removeUnusedNS",
+    "sortAttrs",
+    "sortDefsChildren",
+    "removeDesc",
+];
+
+pub fn get(name: &str) -> Option<PluginFn> {
+    Some(match name {
+        "removeDoctype" => basic::remove_doctype,
+        "removeXMLProcInst" => basic::remove_xml_proc_inst,
+        "removeComments" => basic::remove_comments,
+        "removeMetadata" => basic::remove_metadata,
+        "removeEditorsNSData" => basic::remove_editors_ns_data,
+        "cleanupAttrs" => basic::cleanup_attrs,
+        "removeNonInheritableGroupAttrs" => basic::remove_non_inheritable_group_attrs,
+        "removeEmptyText" => basic::remove_empty_text,
+        "convertEllipseToCircle" => basic::convert_ellipse_to_circle,
+        "removeEmptyAttrs" => basic::remove_empty_attrs,
+        "removeUnusedNS" => basic::remove_unused_ns,
+        "sortAttrs" => basic::sort_attrs,
+        "sortDefsChildren" => basic::sort_defs_children,
+        "removeDesc" => basic::remove_desc,
+        _ => return None,
+    })
+}
+
+/// Invoke a plugin or preset by name with already-merged params.
+pub fn invoke(name: &str, doc: &mut Doc, params: &Json, multipass_count: usize) {
+    if name == "preset-default" {
+        let mut global = Json::Obj(vec![]);
+        if let Some(fp) = params.get("floatPrecision") {
+            global.merge(&Json::Obj(vec![("floatPrecision".into(), fp.clone())]));
+        }
+        let overrides = params.get("overrides");
+        for plugin in PRESET_DEFAULT {
+            // plugins not ported yet are skipped until their commit lands
+            let Some(f) = get(plugin) else {
+                continue;
+            };
+            let over = overrides.and_then(|o| o.get(plugin));
+            if over == Some(&Json::Bool(false)) {
+                continue;
+            }
+            let mut p = Json::Obj(vec![]);
+            p.merge(&global);
+            if let Some(o) = over {
+                p.merge(o);
+            }
+            f(
+                doc,
+                &Params {
+                    json: &p,
+                    multipass_count,
+                },
+            );
+            if doc.error.is_some() {
+                return;
+            }
+        }
+        return;
+    }
+    if let Some(f) = get(name) {
+        f(
+            doc,
+            &Params {
+                json: params,
+                multipass_count,
+            },
+        );
+    }
+}
