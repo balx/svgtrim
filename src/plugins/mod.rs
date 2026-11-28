@@ -10,6 +10,7 @@ mod cleanup_numeric_values;
 mod collapse_groups;
 mod convert_colors;
 mod convert_shape_to_path;
+pub mod convert_transform;
 mod inline_styles;
 mod merge_paths;
 mod minify_styles;
@@ -18,6 +19,7 @@ pub mod path_utils;
 mod remove_hidden_elems;
 mod remove_unknowns_and_defaults;
 mod remove_useless_stroke_and_fill;
+pub mod transforms;
 
 pub type PluginFn = fn(&mut Doc, &Params);
 
@@ -119,6 +121,7 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "moveElemsAttrsToGroup" => move_attrs::move_elems_attrs_to_group,
         "moveGroupAttrsToElems" => move_attrs::move_group_attrs_to_elems,
         "collapseGroups" => collapse_groups::collapse_groups,
+        "convertTransform" => convert_transform::convert_transform,
         "removeEmptyAttrs" => basic::remove_empty_attrs,
         "removeEmptyContainers" => basic::remove_empty_containers,
         "mergePaths" => merge_paths::merge_paths,
