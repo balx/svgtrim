@@ -27,6 +27,21 @@ Apple M5 Pro (18 cores), macOS, `hyperfine -N`, svgo 4.1.0 on Node.js 24. The ma
 | Same folder, `-j 1` (single thread) | 704.3 ms ± 54.0 | 1443.0 ms ± 144.6 | 2.0x |
 | Same 3472 icons in-process, no file I/O, single thread (library `optimize()` vs svgo `optimize()` in one Node process) | 341.9 ms ± 4.6 | 1124.0 ms ± 58.7 | 3.3x |
 
+On a GitHub-hosted runner (`ubuntu-latest`, 4 cores, Linux), from the [Benchmark workflow](https://github.com/balx/svgtrim/actions/runs/46156848578), which first checked that every corpus comes out identical:
+
+| Workload | svgtrim | svgo 4.1.0 | Speedup |
+|---|---|---|---|
+| One 822 B icon, CLI | 1.9 ms ± 0.0 | 214.7 ms ± 4.8 | 113x |
+| 4.2 MB `computer-laptop.svg`, CLI | 80.9 ms ± 0.3 | 998.0 ms ± 18.8 | 12.3x |
+| 4.2 MB `weather-mist.svg`, CLI | 272.9 ms ± 0.9 | 1884.3 ms ± 23.6 | 6.9x |
+| 3.8 MB `camera-photo.svg`, CLI | 319.1 ms ± 3.9 | 1943.3 ms ± 29.0 | 6.1x |
+| 23.6 MB `Italy_-_Regions_and_provinces.svg`, CLI | 1.702 s ± 0.005 | 9.371 s ± 0.193 | 5.5x |
+| Folder of 3472 icons, all cores | 182.7 ms ± 0.1 | 2222.2 ms ± 39.4 | 12.2x |
+| Same folder, `-j 1` | 487.9 ms ± 0.3 | 2222.2 ms ± 39.4 | 4.6x |
+| Same icons in-process, no file I/O, single thread | 374.0 ms ± 1.9 | 1740.3 ms ± 28.8 | 4.7x |
+
+Process startup is much cheaper on Linux than on macOS, so the single-icon gap is far wider there.
+
 Where it is *not* dramatically faster, and why:
 
 - **Small files in a long-running process.** Once V8 has warmed up, svgo spends about 0.3 ms per icon; svgtrim about 0.1 ms. If you already call svgo's `optimize()` in a warm Node process (bundler plugins), expect ~3x, not 20x. Most of the CLI speedup on small files is Node startup and module loading.
