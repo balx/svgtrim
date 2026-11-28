@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/balx/svgtrim/actions/workflows/ci.yml/badge.svg)](https://github.com/balx/svgtrim/actions/workflows/ci.yml)
 
-**Same output as [svgo](https://github.com/svg/svgo) 4.1.0, 5-20x faster per file from the command line.**
+**Same output as [svgo](https://github.com/svg/svgo) 4.1.0, 5-113x faster per file from the command line.**
 
 ![svgtrim vs svgo benchmark](docs/bench.svg)
 
@@ -14,24 +14,24 @@ Status: v0.1. Only svgo's default preset is implemented; see [Not supported yet]
 
 ## Benchmarks
 
-Apple M5 Pro (18 cores), macOS, `hyperfine -N`, svgo 4.1.0 on Node.js 24. The machine was not idle (load average 3-5 during the run), so treat the numbers as approximate; standard deviations are shown. Every benchmarked output was checked to be byte-identical to svgo's. All files come from svgo's own [test suite](https://github.com/svg/svgo-test-suite) and simple-icons.
+Measured on a GitHub-hosted runner (`ubuntu-latest`, 4 cores, Linux) by the [Benchmark workflow](https://github.com/balx/svgtrim/actions/runs/46156848578), with `hyperfine -N` and svgo 4.1.0 on Node.js 24. Before timing anything, the workflow checks that svgtrim's output is byte-identical to svgo's on every corpus, and every benchmarked output is compared again. All files come from svgo's own [test suite](https://github.com/svg/svgo-test-suite) and simple-icons.
 
-| Workload | svgtrim | svgo 4.1.0 | Speedup |
-|---|---|---|---|
-| One 822 B icon (`github.svg`), CLI | 9.8 ms ± 0.8 | 200.2 ms ± 11.3 | 20x |
-| 4.2 MB `computer-laptop.svg` (oxygen icons), CLI | 55.5 ms ± 3.2 | 549.1 ms ± 19.4 | 9.9x |
-| 4.2 MB `weather-mist.svg` (oxygen icons), CLI | 164.0 ms ± 7.8 | 1042.0 ms ± 55.4 | 6.4x |
-| 3.8 MB `camera-photo.svg` (oxygen icons), CLI | 192.7 ms ± 9.4 | 1011.8 ms ± 13.1 | 5.3x |
-| 23.6 MB `Italy_-_Regions_and_provinces.svg` (Wikimedia map), CLI | 796.1 ms ± 39.6 | 5532.1 ms ± 290.6 | 6.9x |
-| Folder of 3472 icons (simple-icons), `-f dir -o out`, all cores | 182.3 ms ± 5.0 | 1443.0 ms ± 144.6 | 7.9x |
-| Same folder, `-j 1` (single thread) | 704.3 ms ± 54.0 | 1443.0 ms ± 144.6 | 2.0x |
-| Same 3472 icons in-process, no file I/O, single thread (library `optimize()` vs svgo `optimize()` in one Node process) | 341.9 ms ± 4.6 | 1124.0 ms ± 58.7 | 3.3x |
+| Workload | svgtrim | svgo 4.1.0 | Speedup | Peak memory (svgtrim / svgo) |
+|---|---|---|---|---|
+| One 822 B icon (`github.svg`), CLI | 1.9 ms ± 0.0 | 214.7 ms ± 4.8 | 113x | 4.4 / 96.8 MiB |
+| 4.2 MB `computer-laptop.svg` (oxygen icons), CLI | 80.9 ms ± 0.3 | 998.0 ms ± 18.8 | 12.3x | 27.4 / 367.0 MiB |
+| 4.2 MB `weather-mist.svg` (oxygen icons), CLI | 272.9 ms ± 0.9 | 1884.3 ms ± 23.6 | 6.9x | 33.5 / 380.0 MiB |
+| 3.8 MB `camera-photo.svg` (oxygen icons), CLI | 319.1 ms ± 3.9 | 1943.3 ms ± 29.0 | 6.1x | 37.8 / 276.4 MiB |
+| 23.6 MB `Italy_-_Regions_and_provinces.svg` (Wikimedia map), CLI | 1.702 s ± 0.005 | 9.371 s ± 0.193 | 5.5x | 304.5 / 2423.1 MiB |
+| Folder of 3472 icons (simple-icons), `-f dir -o out`, all cores | 182.7 ms ± 0.1 | 2222.2 ms ± 39.4 | 12.2x | 10.1 / 348.7 MiB |
+| Same folder, `-j 1` (single thread) | 487.9 ms ± 0.3 | 2222.2 ms ± 39.4 | 4.6x | 7.1 / 348.7 MiB |
+| Same 3472 icons in-process, no file I/O, single thread (library `optimize()` vs svgo `optimize()` in one Node process) | 374.0 ms ± 1.9 | 1740.3 ms ± 28.8 | 4.7x | 11.0 / 308.4 MiB |
 
 Where it is *not* dramatically faster, and why:
 
-- **Small files in a long-running process.** Once V8 has warmed up, svgo spends about 0.3 ms per icon; svgtrim about 0.1 ms. If you already call svgo's `optimize()` in a warm Node process (bundler plugins), expect ~3x, not 20x. Most of the CLI speedup on small files is Node startup and module loading.
-- **Single-threaded folder runs are I/O bound.** On the benchmark machine, `cp -R` of the same 3472-file folder took 810.7 ms ± 63.2, about as long as `svgtrim -j 1`. svgo also processes folders on one thread; svgtrim uses all cores by default.
-- Peak memory is far lower (e.g. 30.9 MiB vs 357.2 MiB on the 4.2 MB file), which matters more than speed on CI runners.
+- **Small files in a long-running process.** Once V8 has warmed up, svgo spends about 0.5 ms per icon and svgtrim about 0.1 ms. If you already call svgo's `optimize()` in a warm Node process (bundler plugins), expect about 5x, not 100x. Most of the CLI speedup on small files is Node startup and module loading.
+- **Large files.** On multi-megabyte files the work is real parsing and path rewriting, and the gap narrows to 5.5-12x.
+- **Folders.** svgo processes a folder on one thread; svgtrim uses all cores by default. On one thread (`-j 1`) it is 4.6x faster. For scale, `cp -R` of the same folder took 122.5 ms.
 
 Reproduce: `nix develop -c scripts/compat.sh` (downloads the corpora to `~/.cache/svgtrim`), then `nix develop -c scripts/bench.sh` (writes markdown tables to `~/.cache/svgtrim/bench-results`). The [Benchmark workflow](https://github.com/balx/svgtrim/actions/workflows/bench.yml) runs both on a GitHub runner, on every release and on demand, and posts the tables to the run summary.
 
