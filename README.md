@@ -70,8 +70,8 @@ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/balx/svgtrim/releases/l
 # Windows (PowerShell)
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/balx/svgtrim/releases/latest/download/svgtrim-installer.ps1 | iex"
 
-# from source
-cargo install --git https://github.com/balx/svgtrim
+# from crates.io
+cargo install svgtrim
 ```
 
 ## Usage
