@@ -5,6 +5,7 @@ use crate::xast::Doc;
 
 mod basic;
 mod inline_styles;
+mod minify_styles;
 
 pub type PluginFn = fn(&mut Doc, &Params);
 
@@ -87,6 +88,7 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "cleanupAttrs" => basic::cleanup_attrs,
         "mergeStyles" => basic::merge_styles,
         "inlineStyles" => inline_styles::inline_styles,
+        "minifyStyles" => minify_styles::minify_styles,
         "removeNonInheritableGroupAttrs" => basic::remove_non_inheritable_group_attrs,
         "removeEmptyText" => basic::remove_empty_text,
         "convertEllipseToCircle" => basic::convert_ellipse_to_circle,
