@@ -71,6 +71,8 @@ pub struct Doc {
     arrays: Vec<Vec<NodeId>>,
     array_owner: Vec<NodeId>,
     iterating: Vec<u32>,
+    /// svgo caches parsed path data on the element (`node.pathJS`).
+    pub path_js: std::collections::HashMap<NodeId, Vec<crate::path::PathItem>>,
     /// Set by a plugin when svgo would have thrown (e.g. csso crashing).
     pub error: Option<String>,
 }
@@ -88,6 +90,7 @@ impl Doc {
             arrays: Vec::new(),
             array_owner: Vec::new(),
             iterating: Vec::new(),
+            path_js: Default::default(),
             error: None,
         };
         d.alloc(Kind::Root);

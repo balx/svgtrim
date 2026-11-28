@@ -9,9 +9,13 @@ mod cleanup_ids;
 mod cleanup_numeric_values;
 mod collapse_groups;
 mod convert_colors;
+mod convert_shape_to_path;
 mod inline_styles;
+mod merge_paths;
 mod minify_styles;
 mod move_attrs;
+pub mod path_utils;
+mod remove_hidden_elems;
 mod remove_unknowns_and_defaults;
 mod remove_useless_stroke_and_fill;
 
@@ -108,13 +112,16 @@ pub fn get(name: &str) -> Option<PluginFn> {
             remove_useless_stroke_and_fill::remove_useless_stroke_and_fill
         }
         "cleanupEnableBackground" => cleanup_enable_background::cleanup_enable_background,
+        "removeHiddenElems" => remove_hidden_elems::remove_hidden_elems,
         "removeEmptyText" => basic::remove_empty_text,
+        "convertShapeToPath" => convert_shape_to_path::convert_shape_to_path,
         "convertEllipseToCircle" => basic::convert_ellipse_to_circle,
         "moveElemsAttrsToGroup" => move_attrs::move_elems_attrs_to_group,
         "moveGroupAttrsToElems" => move_attrs::move_group_attrs_to_elems,
         "collapseGroups" => collapse_groups::collapse_groups,
         "removeEmptyAttrs" => basic::remove_empty_attrs,
         "removeEmptyContainers" => basic::remove_empty_containers,
+        "mergePaths" => merge_paths::merge_paths,
         "removeUnusedNS" => basic::remove_unused_ns,
         "sortAttrs" => basic::sort_attrs,
         "sortDefsChildren" => basic::sort_defs_children,

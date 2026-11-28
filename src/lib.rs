@@ -6,6 +6,7 @@ pub mod css;
 pub mod js;
 pub mod json;
 pub mod parser;
+pub mod path;
 pub mod plugins;
 pub mod stringifier;
 pub mod style;
