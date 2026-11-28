@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "A Rust port of svgo: same output, much faster"
 license = "MIT"
-repository = "https://github.com/OWNER/svgtrim"
+repository = "https://github.com/balx/svgtrim"
 keywords = ["svg", "svgo", "optimize", "minify"]
 categories = ["command-line-utilities", "multimedia::images"]
 
@@ -14,3 +14,8 @@ categories = ["command-line-utilities", "multimedia::images"]
 lto = true
 codegen-units = 1
 strip = true
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

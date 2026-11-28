@@ -1,5 +1,7 @@
 # svgtrim
 
+[![CI](https://github.com/balx/svgtrim/actions/workflows/ci.yml/badge.svg)](https://github.com/balx/svgtrim/actions/workflows/ci.yml)
+
 **Same output as [svgo](https://github.com/svg/svgo) 4.1.0, 7-22x faster per file from the command line.**
 
 ![svgtrim vs svgo benchmark](docs/bench.svg)
@@ -30,7 +32,7 @@ Where it is *not* dramatically faster, and why:
 - **Single-threaded folder runs are I/O bound.** On the benchmark machine, `cp -R` of the same 3472-file folder took 953.2 ms ± 88.4, about as long as `svgtrim -j 1`. svgo also processes folders on one thread; svgtrim uses all cores by default.
 - Peak memory is far lower (e.g. 30.9 MiB vs 357.2 MiB on the 4.2 MB file), which matters more than speed on CI runners.
 
-Reproduce: `nix develop -c scripts/bench.sh` (downloads corpora to `~/.cache/svgtrim`, writes markdown tables to `~/.cache/svgtrim/bench-results`).
+Reproduce: `nix develop -c scripts/compat.sh` (downloads the corpora to `~/.cache/svgtrim`), then `nix develop -c scripts/bench.sh` (writes markdown tables to `~/.cache/svgtrim/bench-results`). The [Benchmark workflow](https://github.com/balx/svgtrim/actions/workflows/bench.yml) runs both on a GitHub runner, on every release and on demand, and posts the tables to the run summary.
 
 ## Compatibility
 
@@ -58,10 +60,17 @@ Reproduce: `nix develop -c scripts/compat.sh` (downloads corpora and a pinned sv
 
 ## Install
 
+Prebuilt binaries for macOS, Linux and Windows are on the [releases page](https://github.com/balx/svgtrim/releases/latest).
+
 ```sh
-cargo install --path .
-# or, with Nix
-nix develop -c cargo build --release   # binary at target/release/svgtrim
+# macOS and Linux
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/balx/svgtrim/releases/latest/download/svgtrim-installer.sh | sh
+
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/balx/svgtrim/releases/latest/download/svgtrim-installer.ps1 | iex"
+
+# from source
+cargo install --git https://github.com/balx/svgtrim
 ```
 
 ## Usage
