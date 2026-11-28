@@ -9,6 +9,7 @@ mod cleanup_ids;
 mod cleanup_numeric_values;
 mod collapse_groups;
 mod convert_colors;
+pub mod convert_path_data;
 mod convert_shape_to_path;
 pub mod convert_transform;
 mod inline_styles;
@@ -121,6 +122,7 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "moveElemsAttrsToGroup" => move_attrs::move_elems_attrs_to_group,
         "moveGroupAttrsToElems" => move_attrs::move_group_attrs_to_elems,
         "collapseGroups" => collapse_groups::collapse_groups,
+        "convertPathData" => convert_path_data::convert_path_data,
         "convertTransform" => convert_transform::convert_transform,
         "removeEmptyAttrs" => basic::remove_empty_attrs,
         "removeEmptyContainers" => basic::remove_empty_containers,
@@ -142,10 +144,6 @@ pub fn invoke(name: &str, doc: &mut Doc, params: &Json, multipass_count: usize) 
         }
         let overrides = params.get("overrides");
         for plugin in PRESET_DEFAULT {
-            // plugins not ported yet are skipped until their commit lands
-            let Some(f) = get(plugin) else {
-                continue;
-            };
             let over = overrides.and_then(|o| o.get(plugin));
             if over == Some(&Json::Bool(false)) {
                 continue;
@@ -155,7 +153,7 @@ pub fn invoke(name: &str, doc: &mut Doc, params: &Json, multipass_count: usize) 
             if let Some(o) = over {
                 p.merge(o);
             }
-            f(
+            (get(plugin).unwrap())(
                 doc,
                 &Params {
                     json: &p,
