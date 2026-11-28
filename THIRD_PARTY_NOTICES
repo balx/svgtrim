@@ -1,0 +1,58 @@
+svgtrim ports code and data from the following projects.
+
+-------------------------------------------------------------------------------
+svgo (https://github.com/svg/svgo) - plugins, parser/stringifier behavior,
+collections data, test fixtures (tests/fixtures/plugins)
+MIT License, Copyright (c) Kir Belevich
+(full text: LICENSE in this repository and tests/fixtures/LICENSE-svgo)
+
+-------------------------------------------------------------------------------
+csso (https://github.com/css/csso) - CSS minification (src/css/csso.rs, csso_data.rs)
+MIT License
+Copyright (C) 2015-2021 by Roman Dvornov
+Copyright (C) 2011-2015 by Sergey Kryzhanovsky
+
+css-tree (https://github.com/csstree/csstree) - CSS tokenizer, parser, generator
+MIT License, Copyright (C) 2016-2026 by Roman Dvornov
+
+Both under the MIT license text reproduced in LICENSE.
+
+-------------------------------------------------------------------------------
+css-select, css-what, nth-check (https://github.com/fb55) - selector parsing
+and matching (src/css/select.rs)
+BSD 2-Clause License
+
+Copyright (c) Felix Böhm
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this
+list of conditions and the following disclaimer in the documentation and/or
+other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+-------------------------------------------------------------------------------
+sax (https://github.com/isaacs/sax-js) - XML parser behavior and the entity
+table (src/parser.rs, SAX_ENTITIES in src/collections.rs)
+Blue Oak Model License 1.0.0, https://blueoakcouncil.org/license/1.0.0
+
+-------------------------------------------------------------------------------
+Snap.svg (http://snapsvg.io/) - arc to cubic conversion (a2c in
+src/plugins/path_utils.rs), via svgo
+Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+Copyright Adobe Systems Incorporated; author Dmitry Baranovskiy
