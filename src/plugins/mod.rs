@@ -4,6 +4,10 @@ use crate::json::Json;
 use crate::xast::Doc;
 
 mod basic;
+mod cleanup_enable_background;
+mod cleanup_ids;
+mod cleanup_numeric_values;
+mod convert_colors;
 mod inline_styles;
 mod minify_styles;
 
@@ -89,7 +93,11 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "mergeStyles" => basic::merge_styles,
         "inlineStyles" => inline_styles::inline_styles,
         "minifyStyles" => minify_styles::minify_styles,
+        "cleanupIds" => cleanup_ids::cleanup_ids,
+        "cleanupNumericValues" => cleanup_numeric_values::cleanup_numeric_values,
+        "convertColors" => convert_colors::convert_colors,
         "removeNonInheritableGroupAttrs" => basic::remove_non_inheritable_group_attrs,
+        "cleanupEnableBackground" => cleanup_enable_background::cleanup_enable_background,
         "removeEmptyText" => basic::remove_empty_text,
         "convertEllipseToCircle" => basic::convert_ellipse_to_circle,
         "removeEmptyAttrs" => basic::remove_empty_attrs,
