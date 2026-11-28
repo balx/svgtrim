@@ -26,7 +26,8 @@ for pkg in simple-icons@16.38.1 heroicons@2.2.0; do
     (cd "$C" && npm pack --silent "$pkg" >/dev/null && mkdir -p "$name" && tar -xzf "$name"-*.tgz -C "$name")
   fi
 done
-if [ ! -d "$C/wm-large" ]; then
+# SKIP_WIKIMEDIA=1 skips the 21 extra Wikimedia downloads (CI runners get rate-limited).
+if [ "${SKIP_WIKIMEDIA:-0}" != 1 ] && [ ! -d "$C/wm-large" ]; then
   mkdir -p "$C/wm-large"
   while IFS= read -r f; do
     # Wikimedia rate-limits busy IPs (e.g. CI runners) with small HTML error pages,
@@ -69,7 +70,7 @@ run w3c "$SUITE/W3C_SVG_11_TestSuite"
 run charm "$SUITE/charm-icons-0.18.0"
 run oxygen "$SUITE/oxygen-icons-5.116.0"
 run wikimedia "$C/wikimedia"
-run wm-large "$C/wm-large"
+[ -d "$C/wm-large" ] && run wm-large "$C/wm-large"
 run edge "$C/edge"
 run fuzz "$C/fuzz"
 run fuzz2 "$C/fuzz2"

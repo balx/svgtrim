@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Benchmarks svgtrim against svgo 4.1.0 with hyperfine.
 # Run inside the Nix dev shell: nix develop -c scripts/bench.sh
-# Corpora are expected under $CACHE; scripts/compat.sh downloads them.
+# Corpora are expected under $CACHE; scripts/compat.sh downloads them
+# (SKIP_WIKIMEDIA=1 is enough for this script).
 set -euo pipefail
 CACHE=${CACHE:-$HOME/.cache/svgtrim}
 SVGO_VERSION=4.1.0
@@ -24,10 +25,12 @@ cd "$work" # no svgo.config.* lookup surprises
 
 ICON="$CACHE/corpus/simple-icons/package/icons/github.svg"
 ICONS="$CACHE/corpus/simple-icons/package/icons"
-LARGE=(
-  "$CACHE/corpus/svgo-test-suite/svgo-test-suite/oxygen-icons-5.116.0/scalable/devices/computer-laptop.svg"
-  "$CACHE/corpus/wm-large/Florida_topographic_map-en.svg"
-  "$CACHE/corpus/wm-large/Spectroscopy_overview.svg"
+SUITE="$CACHE/corpus/svgo-test-suite/svgo-test-suite"
+LARGE=( # all inside svgo's test-suite archive, so CI needs no other downloads
+  "$SUITE/oxygen-icons-5.116.0/scalable/devices/computer-laptop.svg"
+  "$SUITE/oxygen-icons-5.116.0/scalable/status/weather-mist.svg"
+  "$SUITE/oxygen-icons-5.116.0/scalable/devices/hidef/camera-photo.svg"
+  "$SUITE/wikimedia-commons/Italy_-_Regions_and_provinces.svg"
 )
 
 echo "== single icon ($(wc -c < "$ICON") bytes)"

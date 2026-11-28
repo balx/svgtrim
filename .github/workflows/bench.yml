@@ -19,14 +19,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: DeterminateSystems/nix-installer-action@main
-      - uses: DeterminateSystems/magic-nix-cache-action@main
       - name: Cache corpora
         uses: actions/cache@v4
         with:
           path: ~/.cache/svgtrim/corpus
           key: corpora-${{ hashFiles('scripts/compat.sh', 'scripts/wikimedia-large.txt', 'scripts/make-*.mjs') }}
       - name: Compatibility with svgo (downloads the corpora)
-        run: nix develop -c scripts/compat.sh 2>&1 | tee compat.log
+        run: SKIP_WIKIMEDIA=1 nix develop -c scripts/compat.sh 2>&1 | tee compat.log
       - name: Benchmark
         run: nix develop -c scripts/bench.sh
       - name: Summary
