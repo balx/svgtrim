@@ -17,3 +17,5 @@ install-path = "CARGO_HOME"
 hosting = "github"
 # Whether to install an updater program
 install-updater = false
+# release.yml has a hand-written publish-crates job (crates.io Trusted Publishing)
+allow-dirty = ["ci"]
