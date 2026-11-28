@@ -215,6 +215,62 @@ fn flush_run(out: &mut String, run: &mut Vec<char>) {
     run.clear();
 }
 
+pub fn merge_styles(doc: &mut Doc, _: &Params) {
+    let mut first: Option<NodeId> = None;
+    let mut collected = String::new();
+    let mut cdata = false;
+    visit_elements(doc, |doc, node, parent| {
+        if doc.is(node, "foreignObject") {
+            return true;
+        }
+        if !doc.is(node, "style") {
+            return false;
+        }
+        if doc
+            .attr(node, "type")
+            .is_some_and(|t| !t.is_empty() && t != "text/css")
+        {
+            return false;
+        }
+        let mut css = String::new();
+        for &c in doc.children(node) {
+            match doc.kind(c) {
+                Kind::Text(v) => css.push_str(v),
+                Kind::Cdata(v) => {
+                    cdata = true;
+                    css.push_str(v);
+                }
+                _ => {}
+            }
+        }
+        if js::trim(&css).is_empty() {
+            doc.detach(node, parent);
+            return false;
+        }
+        match doc.attr(node, "media") {
+            None => collected.push_str(&css),
+            Some(m) => {
+                collected.push_str(&format!("@media {}{{{}}}", m, css));
+                doc.remove_attr(node, "media");
+            }
+        }
+        match first {
+            None => first = Some(node),
+            Some(f) => {
+                doc.detach(node, parent);
+                let kind = if cdata {
+                    Kind::Cdata(collected.clone())
+                } else {
+                    Kind::Text(collected.clone())
+                };
+                let child = doc.alloc(kind);
+                doc.replace_children(f, vec![child]);
+            }
+        }
+        false
+    });
+}
+
 pub fn remove_non_inheritable_group_attrs(doc: &mut Doc, _: &Params) {
     let presentation = attrs_group("presentation");
     visit_elements(doc, |doc, node, _| {

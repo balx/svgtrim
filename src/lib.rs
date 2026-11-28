@@ -2,11 +2,13 @@
 //! same output as svgo 4.1.0.
 
 pub mod collections;
+pub mod css;
 pub mod js;
 pub mod json;
 pub mod parser;
 pub mod plugins;
 pub mod stringifier;
+pub mod style;
 pub mod tools;
 pub mod xast;
 
@@ -43,8 +45,29 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+thread_local! {
+    static CRASH: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Records an error where svgo itself would throw mid-plugin (e.g. css-select
+/// rejecting a selector), so the optimization fails the same way.
+pub(crate) fn crash(msg: impl Into<String>) {
+    CRASH.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.is_none() {
+            *c = Some(msg.into());
+        }
+    });
+}
+
+pub(crate) fn take_crash() -> Option<String> {
+    CRASH.with(|c| c.borrow_mut().take())
+}
+
 /// Optimize an SVG string, as svgo's `optimize(input, config)` (single pass).
 pub fn optimize(input: &str, config: &Config) -> Result<String, Error> {
+    style::clear_caches();
+    take_crash();
     let mut doc = parser::parse_svg(input).map_err(Error::Parse)?;
     let default = vec![PluginConfig {
         name: "preset-default".into(),

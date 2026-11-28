@@ -4,6 +4,7 @@ use crate::json::Json;
 use crate::xast::Doc;
 
 mod basic;
+mod inline_styles;
 
 pub type PluginFn = fn(&mut Doc, &Params);
 
@@ -84,6 +85,8 @@ pub fn get(name: &str) -> Option<PluginFn> {
         "removeMetadata" => basic::remove_metadata,
         "removeEditorsNSData" => basic::remove_editors_ns_data,
         "cleanupAttrs" => basic::cleanup_attrs,
+        "mergeStyles" => basic::merge_styles,
+        "inlineStyles" => inline_styles::inline_styles,
         "removeNonInheritableGroupAttrs" => basic::remove_non_inheritable_group_attrs,
         "removeEmptyText" => basic::remove_empty_text,
         "convertEllipseToCircle" => basic::convert_ellipse_to_circle,
@@ -125,6 +128,9 @@ pub fn invoke(name: &str, doc: &mut Doc, params: &Json, multipass_count: usize) 
                     multipass_count,
                 },
             );
+            if let Some(e) = crate::take_crash() {
+                doc.error.get_or_insert(e);
+            }
             if doc.error.is_some() {
                 return;
             }
@@ -139,5 +145,8 @@ pub fn invoke(name: &str, doc: &mut Doc, params: &Json, multipass_count: usize) 
                 multipass_count,
             },
         );
+        if let Some(e) = crate::take_crash() {
+            doc.error.get_or_insert(e);
+        }
     }
 }
