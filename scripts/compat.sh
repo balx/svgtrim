@@ -29,8 +29,16 @@ done
 if [ ! -d "$C/wm-large" ]; then
   mkdir -p "$C/wm-large"
   while IFS= read -r f; do
-    curl -sSL -A "svgtrim-compat/0.1" -o "$C/wm-large/$f" "https://commons.wikimedia.org/wiki/Special:FilePath/$f"
-    sleep 2 # be polite to Wikimedia
+    # Wikimedia rate-limits busy IPs (e.g. CI runners) with small HTML error pages,
+    # so retry, and refuse anything that is not actually an SVG.
+    curl -fsSL --retry 6 --retry-delay 15 --retry-all-errors -A "svgtrim-compat/0.1" \
+      -o "$C/wm-large/$f" "https://commons.wikimedia.org/wiki/Special:FilePath/$f"
+    if ! head -c 4096 "$C/wm-large/$f" | grep -q "<svg"; then
+      echo "error: $f did not download as an SVG (rate-limited?)" >&2
+      rm -rf "$C/wm-large"
+      exit 1
+    fi
+    sleep 3 # be polite to Wikimedia
   done < "$ROOT/scripts/wikimedia-large.txt"
 fi
 if [ ! -d "$C/wikimedia" ]; then # the suite's 20-90 MB maps, minus the one svgo can't finish
